@@ -14,16 +14,13 @@ locals {
   # metadata key reaches cloud-init (DataSourceEc2) without the "<user>:" prefix,
   # so the key always lands on that default user. To honour ssh_user we have to
   # create the user ourselves with a cloud-config in user-data.
+  # Only the Ubuntu default user is listed: for any other family the module
+  # keeps the previous ssh-keys behaviour, so an unknown image can never end up
+  # with a user nobody expects.
   # See https://github.com/terraform-yacloud-modules/terraform-yandex-instance/issues/87
   image_default_ssh_user = (
     var.image_snapshot_id != null || var.image_id != null ? null : lookup({
-      ubuntu    = "ubuntu"
-      debian    = "debian"
-      centos    = "cloud-user"
-      almalinux = "cloud-user"
-      rocky     = "cloud-user"
-      fedora    = "cloud-user"
-      redos     = "cloud-user"
+      ubuntu = "ubuntu"
     }, split("-", var.image_family)[0], null)
   )
 

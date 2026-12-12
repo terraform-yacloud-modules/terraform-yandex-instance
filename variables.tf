@@ -263,7 +263,7 @@ variable "generate_ssh_key" {
 }
 
 variable "ssh_user" {
-  description = "Initial SSH username for instance. When it differs from the public image default user, the user is created with a cloud-config passed in `user-data`, because the `ssh-keys` metadata key is applied to the image default user regardless of the name in it. Ignored when `user_data` is set."
+  description = "Initial SSH username for instance. For Ubuntu public images the user is created with a cloud-config passed in `user-data` when it differs from the image default (`ubuntu`), because the `ssh-keys` metadata key is applied to the image default user regardless of the name in it. For other image families and for custom images the previous `ssh-keys` behaviour is kept. Ignored when `user_data` is set."
   type        = string
   default     = "ubuntu"
 
