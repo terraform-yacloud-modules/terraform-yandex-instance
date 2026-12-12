@@ -93,10 +93,10 @@ No modules.
 | <a name="input_service_account_id"></a> [service\_account\_id](#input\_service\_account\_id) | ID of the service account authorized for instance | `string` | `null` | no |
 | <a name="input_ssh_pubkey_data"></a> [ssh\_pubkey\_data](#input\_ssh\_pubkey\_data) | Public SSH key data to inject (higher priority than ssh\_pubkey\_path). Use either this or ssh\_pubkey\_path. | `string` | `null` | no |
 | <a name="input_ssh_pubkey_path"></a> [ssh\_pubkey\_path](#input\_ssh\_pubkey\_path) | Path to public SSH key to inject (lower priority than ssh\_pubkey\_data). Use either this or ssh\_pubkey\_data. | `string` | `null` | no |
-| <a name="input_ssh_user"></a> [ssh\_user](#input\_ssh\_user) | Initial SSH username for instance | `string` | `"ubuntu"` | no |
+| <a name="input_ssh_user"></a> [ssh\_user](#input\_ssh\_user) | Initial SSH username for instance. For Ubuntu public images the user is created with a cloud-config passed in `user-data` when it differs from the image default (`ubuntu`), because the `ssh-keys` metadata key is applied to the image default user regardless of the name in it. For other image families and for custom images the previous `ssh-keys` behaviour is kept. Ignored when `user_data` is set. | `string` | `"ubuntu"` | no |
 | <a name="input_subnet_id"></a> [subnet\_id](#input\_subnet\_id) | VPC Subnet ID | `string` | n/a | yes |
 | <a name="input_timeouts"></a> [timeouts](#input\_timeouts) | Timeout settings for cluster operations | <pre>object({<br/>    create = optional(string)<br/>    update = optional(string)<br/>    delete = optional(string)<br/>  })</pre> | `null` | no |
-| <a name="input_user_data"></a> [user\_data](#input\_user\_data) | Cloud-init user-data | `string` | `null` | no |
+| <a name="input_user_data"></a> [user\_data](#input\_user\_data) | Cloud-init user-data. When set, it takes precedence and the module does not generate a cloud-config for `ssh_user`. | `string` | `null` | no |
 | <a name="input_zone"></a> [zone](#input\_zone) | Network zone | `string` | `null` | no |
 
 ## Outputs

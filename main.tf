@@ -5,7 +5,49 @@ locals {
       var.image_id,
       data.yandex_compute_image.this.id
   ))
-  ssh_keys = var.generate_ssh_key ? "${var.ssh_user}:${tls_private_key.this[0].public_key_openssh}" : (var.ssh_pubkey_data != null ? "${var.ssh_user}:${var.ssh_pubkey_data}" : (var.ssh_pubkey_path != null ? "${var.ssh_user}:${file(var.ssh_pubkey_path)}" : null))
+  ssh_public_key = var.generate_ssh_key ? tls_private_key.this[0].public_key_openssh : (
+    var.ssh_pubkey_data != null ? var.ssh_pubkey_data : (
+      var.ssh_pubkey_path != null ? file(var.ssh_pubkey_path) : null
+  ))
+
+  # Public images create exactly one user with cloud-init, and the ssh-keys
+  # metadata key reaches cloud-init (DataSourceEc2) without the "<user>:" prefix,
+  # so the key always lands on that default user. To honour ssh_user we have to
+  # create the user ourselves with a cloud-config in user-data.
+  # Only the Ubuntu default user is listed: for any other family the module
+  # keeps the previous ssh-keys behaviour, so an unknown image can never end up
+  # with a user nobody expects.
+  # See https://github.com/terraform-yacloud-modules/terraform-yandex-instance/issues/87
+  image_default_ssh_user = (
+    var.image_snapshot_id != null || var.image_id != null ? null : lookup({
+      ubuntu = "ubuntu"
+    }, split("-", var.image_family)[0], null)
+  )
+
+  create_ssh_user = (
+    local.ssh_public_key != null &&
+    var.user_data == null &&
+    local.image_default_ssh_user != null &&
+    var.ssh_user != local.image_default_ssh_user
+  )
+
+  cloud_init_user_data = local.create_ssh_user ? join("\n", [
+    "#cloud-config",
+    "users:",
+    "  - name: ${var.ssh_user}",
+    "    groups: sudo",
+    "    shell: /bin/bash",
+    "    sudo: 'ALL=(ALL) NOPASSWD:ALL'",
+    "    ssh_authorized_keys:",
+    "      - ${trimspace(local.ssh_public_key)}",
+    "",
+  ]) : null
+
+  user_data = local.cloud_init_user_data != null ? local.cloud_init_user_data : var.user_data
+
+  # When the user is created by cloud-config the key must not be duplicated in
+  # ssh-keys, otherwise it would also be added to the image default user.
+  ssh_keys = local.create_ssh_user ? null : (local.ssh_public_key != null ? "${var.ssh_user}:${local.ssh_public_key}" : null)
 }
 
 resource "tls_private_key" "this" {
@@ -33,7 +75,7 @@ resource "yandex_compute_instance" "this" {
     serial-port-enable = var.serial_port_enable ? 1 : null
     ssh-keys           = local.ssh_keys
     enable-oslogin     = var.enable_oslogin
-    user-data          = var.user_data
+    user-data          = local.user_data
   }
   metadata_options {
     gce_http_endpoint    = var.metadata_options != null ? try(var.metadata_options.gce_http_endpoint, null) : null
